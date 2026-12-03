@@ -1,0 +1,363 @@
+# DRIVE IT: entrenador de reflejos para conductores
+
+Entrenador de tiempo de reacción y coordinación para conductores, implementado en una FPGA **Digilent Zybo Z7-10** (SoC Zynq-7010) con un procesador ARM Cortex-A9, periféricos AXI en la lógica programable y una consola física en MDF.
+
+- **Asignatura:** Electrónica Digital II, Universidad Nacional de Colombia
+- **Semestre:** 2026-2
+- **Docentes:** Diego Alexander Tibaduiza Burgos y José Manuel Velásquez
+
+## Integrantes
+
+- **Samuel Hincapie Perilla**
+- **Eduardo Felipe Camacho Lara**
+- **Gabriel Alberto Rodríguez Rincón**
+
+## Entrega final
+
+| Elemento | Ubicación |
+|---|---|
+| Video del proyecto | [`video/`](video/) · [enlace en Google Drive](https://drive.google.com/file/d/1mnylj_NHcqdeOjtmS5hMnarnlD8hys6H/view?usp=sharing) |
+| Presentación | [`Diapositivas/DRIVE_IT_Entrenador_de_reflejos_para_conductores.pptx`](Diapositivas/DRIVE_IT_Entrenador_de_reflejos_para_conductores.pptx) |
+| Código en C | [`src/`](src/) |
+| Plataforma de hardware (Vivado) | [`hw/Entrenador_Reflejos_Final2.xsa`](hw/Entrenador_Reflejos_Final2.xsa) |
+| Fotos de la consola y diagramas | [`imagenes maquete digital 2/`](imagenes%20maquete%20digital%202/) |
+
+---
+
+## Contenido
+
+1. [Justificación](#1-justificación)
+2. [Objetivos](#2-objetivos)
+3. [Funcionamiento](#3-funcionamiento)
+4. [Consola física](#4-consola-física)
+5. [Arquitectura de hardware](#5-arquitectura-de-hardware)
+6. [Software en C](#6-software-en-c)
+7. [Video y demostración](#7-video-y-demostración)
+8. [Ventajas del diseño](#8-ventajas-del-diseño)
+9. [Estructura del repositorio](#9-estructura-del-repositorio)
+
+---
+
+## 1. Justificación
+
+En 2024, **573 personas** murieron en siniestros viales en Bogotá y más de 22 000 resultaron lesionadas. Entre enero y el 9 de abril de 2026 se registraron más de 160 muertes, 18 más que en el mismo periodo de 2025.
+
+El tiempo de reacción es una parte decisiva de la distancia de detención. A 50 km/h, con un tiempo de reacción de 1 s:
+
+$$v = 50\ \text{km/h} = 13{,}9\ \text{m/s} \qquad d_{reacción} = v \cdot t_r = 13{,}9 \times 1 \approx 14\ \text{m}$$
+
+A esto se suman unos 11 m de frenado, para una distancia de detención total de unos **25 m**. Más de la mitad de esa distancia se recorre antes de pisar el freno. Si el conductor reacciona 0,25 s más rápido, se detiene $13{,}9 \times 0{,}25 \approx 3{,}5$ m antes, una distancia que puede evitar un choque o un atropello.
+
+**DRIVE IT** entrena y mide precisamente ese tiempo de reacción.
+
+*Fuentes: Secretaría Distrital de Movilidad de Bogotá (2025–2026); Las2orillas, con datos de la SDM; "Seguridad vial: la conducción defensiva" (tiempo de reacción de 1 s).*
+
+---
+
+## 2. Objetivos
+
+### Objetivo general
+
+Diseñar e implementar en FPGA una plataforma digital orientada al entrenamiento psicomotor y a la medición del tiempo de reacción, basada en una arquitectura de procesador establecida.
+
+### Objetivos específicos y resultados
+
+| # | Objetivo específico | Resultado |
+|---|---|---|
+| 1 | Diseñar e integrar la interfaz física del sistema | Consola de MDF cortada en láser, con 6 botones arcade, LCD, volante con encoder, caja de cambios con sensores IR, servo tipo tacómetro y buzzer |
+| 2 | Desarrollar la unidad de control y la lógica de entrenamiento | Máquina de estados con dos modos de juego (Reflejos y Volante) y cuatro niveles de dificultad |
+| 3 | Implementar los módulos de procesamiento temporal y almacenamiento de datos | Base de tiempo con el Global Timer de 64 bits (resolución de 3 ns), tiempos límite por nivel, registro del último resultado y envío por Bluetooth |
+| 4 | Integrar y verificar el funcionamiento de la arquitectura digital | SoC con 6 bloques AXI en la PL y 9 módulos en C, verificado en la tarjeta |
+| 5 | Evaluar el desempeño del prototipo mediante ejercicios de entrenamiento | Partidas completas en ambos modos y niveles, con puntaje en la LCD, el servo y el celular |
+
+---
+
+## 3. Funcionamiento
+
+### 3.1 Modos de juego
+
+| Modo | Se elige con | Qué debe hacer el usuario |
+|---|---|---|
+| **Reflejos** | Botón 5 (azul) | Presionar el botón arcade cuyo LED se enciende |
+| **Volante** | Botón 6 (rojo) | Seguir la orden de la LCD: poner la palanca en un cambio (sensor IR), girar el volante a la derecha o a la izquierda, o tocar el claxon |
+
+### 3.2 Niveles de dificultad (tiempo límite por acción)
+
+| Botón | Nivel | Reflejos | Volante |
+|---|---|---|---|
+| 1 | Fácil | 2,0 s | 4,0 s |
+| 2 | Intermedio | 1,5 s | 3,0 s |
+| 3 | Difícil | 1,0 s | 2,0 s |
+| 4 | Extremo | 0,5 s | 2,0 s, con **dos** acciones por ronda: un cambio de la palanca más un giro o el claxon, en cualquier orden |
+
+### 3.3 Reglas
+
+- Se gana con **10 aciertos seguidos**.
+- La partida termina si se agota el tiempo o, en el modo Reflejos, si se presiona un botón equivocado.
+- Al terminar, la LCD muestra el resultado, el **servo** mueve la aguja del tacómetro según los aciertos y el **buzzer** toca una melodía:
+
+| Aciertos | Melodía |
+|---|---|
+| 8 a 10 | Felicitación (Do–Mi–Sol ascendente) |
+| 4 a 7 | Sin melodía |
+| 0 a 3 | "Inténtalo de nuevo" (Sol–Do–Mi descendente) |
+
+- El **celular** recibe por Bluetooth el estado, el puntaje, las instrucciones y el registro de cada partida.
+- Desde cualquier estado, el botón del otro modo devuelve al menú principal.
+
+---
+
+## 4. Consola física
+
+La consola se diseñó en AutoCAD, se cortó en láser en MDF de 3 mm y se ensambló con uniones tipo *finger joint*.
+
+![Diseño de la consola en AutoCAD](imagenes%20maquete%20digital%202/diseno_autocad.jpg)
+
+*Planos de corte en AutoCAD: vistas lateral, frontal y superior de la consola, con los agujeros de los botones, la ventana de la LCD y el volante.*
+
+![Maqueta completa](imagenes%20maquete%20digital%202/Maqueta_completa.jpeg)
+
+La consola reúne la LCD, el tacómetro con el servo, los seis botones arcade (cuatro de juego y dos de selección de modo: el azul, botón 5, para Reflejos y el rojo, botón 6, para Volante) y, en la cara frontal inclinada, el volante con el encoder. A la derecha está la caja de cambios.
+
+### Caja de cambios
+
+La palanca se mueve por una guía en forma de H. Cada uno de los cuatro sensores infrarrojos detecta una posición de la palanca, es decir, un cambio.
+
+| Exterior | Interior |
+|---|---|
+| ![Caja de cambios](imagenes%20maquete%20digital%202/Caja_de_cambios.jpeg) | ![Caja de cambios por dentro](imagenes%20maquete%20digital%202/Caja%20de%20cambios_pordentro.jpeg) |
+
+### Conexiones
+
+| Vista trasera | Conexiones internas | Conexiones delanteras |
+|---|---|---|
+| ![Vista trasera](imagenes%20maquete%20digital%202/Vista%20trasera.jpeg) | ![Conexiones internas](imagenes%20maquete%20digital%202/conexiones.jpeg) | ![Conexiones delanteras](imagenes%20maquete%20digital%202/Conexiones_delanteras.jpeg) |
+
+---
+
+## 5. Arquitectura de hardware
+
+### 5.1 Diagrama del SoC
+
+El procesador ARM (PS) ejecuta el programa en C y accede a seis periféricos implementados en la lógica programable (PL) a través de un AXI SmartConnect. Los periféricos se diseñaron con el *Block Design* de Vivado.
+
+```mermaid
+flowchart LR
+    subgraph PS["PS · Processing System"]
+        ARM["ARM Cortex-A9<br/>666,67 MHz · programa en C"]
+        GT["Global Timer 64 bits<br/>333,33 MHz"]
+        UART1["UART1 · USB<br/>consola 115 200 Bd"]
+    end
+    subgraph PL["PL · Lógica programable (50 MHz)"]
+        SMC["AXI SmartConnect<br/>1 maestro · 6 esclavos"]
+        G0["AXI GPIO 0<br/>0x4120_0000"]
+        G1["AXI GPIO 1<br/>0x4121_0000"]
+        G2["AXI GPIO 2<br/>0x4122_0000"]
+        IIC["AXI IIC<br/>0x4160_0000"]
+        TMR["AXI Timer 0<br/>0x4280_0000"]
+        UL["AXI UART Lite<br/>0x42C0_0000"]
+    end
+    ARM -- "M_AXI_GP0 · AXI4-Lite" --> SMC
+    SMC --> G0 & G1 & G2 & IIC & TMR & UL
+    G0 -- "canal 1: 6 salidas" --> LEDS["6 LEDs de 12 V"]
+    BOT["6 botones arcade"] -- "canal 2: 6 entradas" --> G0
+    IR["4 sensores IR<br/>caja de cambios"] -- "canal 1: 4 entradas" --> G1
+    G1 -- "canal 2: 1 salida" --> BUZ["Buzzer"]
+    ENC["Encoder KY-040<br/>volante + claxon"] -- "3 entradas" --> G2
+    IIC -- "I²C 100 kHz" --> LCD["LCD 16×2<br/>PCF8574 · 0x27"]
+    TMR -- "PWM 50 Hz" --> SERVO["Servo SG90<br/>tacómetro"]
+    UL -- "TX 9600 Bd" --> BT["Módulo Bluetooth"]
+```
+
+### 5.2 Block Design en Vivado
+
+![Block Design en Vivado](imagenes%20maquete%20digital%202/BlockDesign.png)
+
+El `processing_system7_0` entrega el reloj `FCLK_CLK0` (50 MHz), el reset y el puerto maestro `M_AXI_GP0`. El `rst_ps7_0_50M` sincroniza el reset con ese reloj, y el `axi_smc` (AXI SmartConnect) reparte las transacciones del procesador entre los periféricos AXI, cuyas señales salen como puertos externos (`leds_12V`, `botones_n`, `sensores_ir`, `encoder`, `lcd_i2c`, `servo_pwm`). `DDR` y `FIXED_IO` conectan el PS con la memoria y los pines fijos de la tarjeta.
+
+### 5.3 Periféricos
+
+| Dispositivo | Cant. | Sentido | Bloque en la FPGA | Detalle |
+|---|---|---|---|---|
+| Botones arcade | 6 | Entrada | AXI GPIO 0, canal 2 | Activos en bajo, antirrebote de 20 ms |
+| LEDs de 12 V de los botones | 6 | Salida | AXI GPIO 0, canal 1 | Indican el objetivo, el modo y el nivel |
+| Sensores infrarrojos | 4 | Entrada | AXI GPIO 1, canal 1 | Activos en bajo, filtro de 3 ms |
+| Buzzer | 1 | Salida | AXI GPIO 1, canal 2 | Tonos generados por software |
+| Encoder KY-040 (volante) | 1 | Entrada | AXI GPIO 2, 3 bits | Fases A y B; el pulsador es el claxon |
+| LCD 16×2 con PCF8574 | 1 | Salida | AXI IIC | I²C a 100 kHz, dirección `0x27` |
+| Servo SG90 (tacómetro) | 1 | Salida | AXI Timer 0 | PWM de 50 Hz, pulso de 1 a 2 ms |
+| Módulo Bluetooth | 1 | Salida | AXI UART Lite | 9600 baudios, 8N1, solo transmisión |
+
+### 5.4 Mapa de direcciones
+
+Extraído del archivo `hw/Entrenador_Reflejos_Final2.xsa`. Cada periférico ocupa 4 KB.
+
+| Periférico | Dirección base | Dirección final |
+|---|---|---|
+| `axi_gpio_0` | `0x4120_0000` | `0x4120_0FFF` |
+| `axi_gpio_1` | `0x4121_0000` | `0x4121_0FFF` |
+| `axi_gpio_2` | `0x4122_0000` | `0x4122_0FFF` |
+| `axi_iic_0` | `0x4160_0000` | `0x4160_0FFF` |
+| `axi_timer_0` | `0x4280_0000` | `0x4280_0FFF` |
+| `axi_uartlite_0` | `0x42C0_0000` | `0x42C0_0FFF` |
+
+### 5.5 Protocolos
+
+| Enlace | Protocolo | Características |
+|---|---|---|
+| Procesador ↔ bloques IP | AXI4-Lite | Bus de 32 bits mapeado en memoria, a 50 MHz. Cada `Xil_In32` o `Xil_Out32` es una transacción con *handshake* VALID/READY |
+| AXI IIC → PCF8574 → LCD | I²C | Dos hilos (SCL y SDA) a 100 kHz con un solo maestro; escrituras de un byte a la dirección `0x27` |
+| AXI UART Lite → Bluetooth | UART | Serie asíncrona a 9600 baudios, 8 bits, sin paridad y 1 bit de parada; solo transmite |
+| AXI Timer 0 → servo | PWM | Periodo de 20 ms (50 Hz); el ancho del pulso, de 1 a 2 ms, fija el ángulo de la aguja |
+| Botones, IR, encoder, LEDs y buzzer | GPIO | Niveles de 3,3 V leídos por sondeo cada ~1 ms, con filtro por software |
+| PC ↔ Zybo | JTAG + USB-UART | JTAG carga el bitstream y el programa desde Vitis; la UART1 del PS (115 200 Bd) muestra el registro de eventos |
+
+---
+
+## 6. Software en C
+
+El programa se ejecuta en el Cortex-A9 sin sistema operativo (BSP *standalone* de Xilinx). Son 972 líneas de C repartidas en 9 módulos.
+
+### 6.1 Módulos
+
+| Archivo | Función |
+|---|---|
+| `config.h` | Direcciones, polaridades, tiempos y parámetros del hardware en un solo lugar |
+| `main.c` | Llama a `juego_iniciar()` y luego a `juego_actualizar()` en un bucle infinito |
+| `juego.c` | Máquina de estados: reglas, rondas, selección aleatoria y resultados |
+| `tiempo.c` | `tiempo()` y `ticks(ms)` con el Global Timer de 64 bits; base de todos los plazos |
+| `entradas.c` | Lectura de botones e IR con filtro por tiempo, y control de los LEDs |
+| `encoder.c` | Decodificación en cuadratura del volante y lectura del claxon |
+| `lcd.c` | LCD 16×2 en modo de 4 bits a través del PCF8574 |
+| `servo.c` | PWM del servo con el AXI Timer (driver `XTmrCtr`) |
+| `buzzer.c` | Melodías generadas por software sin bloquear el programa |
+| `bluetooth.c` | Envío de tramas por UART Lite, un byte por vuelta del bucle |
+
+### 6.2 Bucle principal
+
+```mermaid
+flowchart TD
+    A["ahora = tiempo()"] --> B["buzzer_actualizar(ahora)"]
+    B --> C["Leer botones, IR y encoder"]
+    C --> D["bt_actualizar(): máximo 1 byte"]
+    D --> E{"¿Pulsó el botón<br/>del otro modo?"}
+    E -- Sí --> F["Volver a MENU_MODO"]
+    E -- No --> G["Ejecutar el estado actual"]
+    F --> H
+    G --> H{"¿Suena el buzzer?"}
+    H -- No --> I["usleep(1 ms)"]
+    H -- Sí --> A
+    I --> A
+```
+
+- **≈ 1 ms por vuelta:** cada entrada se revisa unas mil veces por segundo.
+- **Sin esperas largas:** el Bluetooth y el buzzer avanzan por pasos, y la LCD solo se escribe cuando algo cambia.
+- **Tiempo exacto:** todos los plazos se miden con el Global Timer de 64 bits.
+
+### 6.3 Máquina de estados
+
+```mermaid
+stateDiagram-v2
+    [*] --> MENU_MODO
+    MENU_MODO --> MENU_MODO: 1.ª pulsación de BTN5/BTN6 (preselecciona)
+    MENU_MODO --> MODO_CONFIRMADO: 2.ª pulsación del mismo botón
+    MODO_CONFIRMADO --> MENU_DIFICULTAD: 1,2 s
+    MENU_DIFICULTAD --> MENU_DIFICULTAD: 1.ª pulsación de BTN1-4 (preselecciona)
+    MENU_DIFICULTAD --> PREPARACION: 2.ª pulsación del mismo nivel
+    PREPARACION --> JUGANDO: 3 s
+    JUGANDO --> JUGANDO: acierto (< 10), nueva ronda
+    JUGANDO --> RESULTADO: 10 aciertos, error o tiempo agotado
+    RESULTADO --> MENU_DIFICULTAD: 3 s
+    note right of MENU_MODO: El botón del otro modo vuelve aquí desde cualquier estado
+```
+
+| Estado | LCD | Acción |
+|---|---|---|
+| `MENU_MODO` | "BIENVENIDOS / ESCOJA UN MODO" | La doble pulsación del botón 5 o 6 elige el modo |
+| `MODO_CONFIRMADO` | "MODO REFLEJOS" o "MODO VOLANTE" | Pausa de 1,2 s |
+| `MENU_DIFICULTAD` | "SELECCIONE / DIFICULTAD 1-4" | La doble pulsación de un botón 1–4 confirma el nivel |
+| `PREPARACION` | "INICIA EN 3 S" | El LED del nivel parpadea cada 0,5 s durante 3 s |
+| `JUGANDO` | "ACIERTOS: nn/10" y la orden | Compara la respuesta con el objetivo y vigila el tiempo límite |
+| `RESULTADO` | "GANASTE!", "TIEMPO AGOTADO" o "BOTON INCORRECTO" | Mueve el servo, toca la melodía y espera 3 s |
+
+### 6.4 Detalles de implementación
+
+**Base de tiempo.** El Global Timer del Cortex-A9 cuenta a la mitad de la frecuencia del procesador:
+
+$$f_{timer} = \frac{666{,}67\ \text{MHz}}{2} = 333{,}33\ \text{MHz} \quad\Rightarrow\quad T = 3\ \text{ns}$$
+
+`ticks(ms)` convierte milisegundos en cuentas: $N = f_{timer} \cdot t_{ms} / 1000$. Como el contador tiene 64 bits, `tiempo()` lee la parte alta, la baja y de nuevo la alta, y repite la lectura si la parte alta cambió entre medio, para no obtener un valor incoherente.
+
+**Filtro de entradas.** Cada botón y cada sensor guarda su último valor y el instante del último cambio. Un cambio solo se acepta si se mantiene estable 20 ms (botones y claxon) o 3 ms (sensores IR), así que cada pulsación genera un único evento.
+
+**Encoder.** Las fases A y B se decodifican con una tabla de transiciones de 16 entradas, que suma +1 o −1 según el sentido de giro. Un paso del volante se reconoce después de 4 transiciones válidas, y una transición imposible (las dos fases cambiando a la vez) descarta el conteo.
+
+**Selección aleatoria.** El generador **xorshift32** se siembra con el valor del Global Timer en el momento en que el usuario confirma el nivel, por lo que cada partida es distinta. `elegir_distinto()` nunca repite el objetivo de la ronda anterior.
+
+**Servo.** Los aciertos se convierten linealmente en el ancho del pulso:
+
+$$t_{pulso} = 1\ \text{ms} + (2\ \text{ms} - 1\ \text{ms}) \cdot \frac{\text{aciertos}}{10}$$
+
+Por ejemplo, 7 aciertos dan un pulso de 1,7 ms.
+
+**Buzzer.** Cada nota se genera conmutando la salida GPIO cada medio periodo:
+
+$$N_{semiperiodo} = \frac{f_{timer}}{2 f_{nota}}$$
+
+Para el Do de 523 Hz, $N = 333{,}33 \times 10^{6} / (2 \times 523) \approx 318\,700$ cuentas. Mientras suena una melodía, el bucle principal no hace pausas, para no deformar el tono.
+
+**Bluetooth.** Cada 150 ms se arma una trama de 64 caracteres terminada en salto de línea, y se envía **un byte por vuelta** del bucle, para no bloquear el programa. Las tramas rotan entre:
+
+| Trama | Ejemplo |
+|---|---|
+| `PUNTAJE` | `PUNTAJE: 7/10` |
+| `INSTRUCCION` | `INSTRUCCION: PULSE BOTON 3` |
+| `ULTIMO` | `ULTIMO: 10/10` |
+| `DIFICULTAD` | `DIFICULTAD: DIFICIL` |
+| `ESTADO` | `ESTADO: REFLEJOS - EN PARTIDA` |
+| `RESULTADO` | `RESULTADO: VICTORIA 10/10` |
+| `REGISTRO` | `REGISTRO:<id de partida>\|10\|REFLEJOS\|DIFICIL\|VICTORIA` |
+
+### 6.5 Compilación
+
+1. En Vitis, crear un *Platform Component* a partir de `hw/Entrenador_Reflejos_Final2.xsa` (sistema operativo *standalone*, procesador `ps7_cortexa9_0`).
+2. Crear un *Application Component* vacío sobre esa plataforma y agregar todos los archivos de `src/`.
+3. *Build* y luego *Run* con la Zybo Z7-10 conectada por USB.
+
+---
+
+## 7. Video y demostración
+
+**Video del proyecto:** [`video/`](video/) · [ver en Google Drive](https://drive.google.com/file/d/1mnylj_NHcqdeOjtmS5hMnarnlD8hys6H/view?usp=sharing)
+
+En el video se muestra:
+
+1. **Encendido:** la LCD muestra "BIENVENIDOS" y el celular empieza a recibir las tramas por Bluetooth.
+2. **Modo Reflejos:** se elige el nivel con doble pulsación, los LEDs se encienden al azar y la LCD cuenta los aciertos.
+3. **Fin de partida:** con un botón equivocado o el tiempo agotado, el servo marca el puntaje y suena la melodía.
+4. **Modo Volante:** órdenes en la LCD para mover la palanca, girar el volante o tocar el claxon.
+5. **Celular:** tramas de puntaje, estado y registro de la partida en tiempo real.
+
+---
+
+## 8. Ventajas del diseño
+
+- **Co-diseño hardware/software:** la FPGA genera I²C, UART y PWM en hardware, mientras el ARM ejecuta la lógica del juego.
+- **Tiempo real:** bucle de ≈ 1 ms y Global Timer de 64 bits con resolución de 3 ns.
+- **Código modular:** 9 módulos, con todos los parámetros en `config.h`.
+- **Robustez:** filtro antirrebote por tiempo, doble confirmación en los menús y tolerancia a fallas de la LCD o el servo (si no responden, el juego continúa e informa por la consola).
+- **Escalabilidad:** gracias a la arquitectura modular, cada mejora es un bloque nuevo en Vivado y un módulo nuevo en C.
+
+---
+
+## 9. Estructura del repositorio
+
+```
+├── README.md
+├── video/                          # Video del proyecto final
+├── Diapositivas/                   # Presentación de la exposición
+├── src/                            # Código en C (Vitis)
+├── hw/
+│   └── Entrenador_Reflejos_Final2.xsa   # Plataforma exportada de Vivado (incluye el bitstream)
+└── imagenes maquete digital 2/     # Fotos de la consola, plano en AutoCAD y Block Design
+```
