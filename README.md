@@ -34,7 +34,7 @@ El proyecto se basa en un entrenador de tiempo de reacción y coordinación para
 6. [Software en C](#6-software-en-c)
 7. [Video y demostración](#7-video-y-demostración)
 8. [Ventajas del diseño](#8-ventajas-del-diseño)
-9. [Estructura del repositorio](#9-estructura-del-repositorio)
+9. [Conclusiones del proyecto](#9-Conclusiones-del-proyecto)
 
 ---
 
@@ -98,9 +98,9 @@ Diseñar e implementar en FPGA una plataforma digital orientada al entrenamiento
 
 | Aciertos | Melodía |
 |---|---|
-| 8 a 10 | Felicitación (Do–Mi–Sol ascendente) |
+| 8 a 10 | Felicitación (Do–Mi–Sol) |
 | 4 a 7 | Sin melodía |
-| 0 a 3 | "Inténtalo de nuevo" (Sol–Do–Mi descendente) |
+| 0 a 3 | "Inténtalo de nuevo" (Sol–Do–Mi) |
 
 - El **celular** recibe por Bluetooth el estado, el puntaje, las instrucciones y el registro de cada partida.
 - Desde cualquier estado, el botón del otro modo devuelve al menú principal.
@@ -190,8 +190,6 @@ El `processing_system7_0` entrega el reloj `FCLK_CLK0` (50 MHz), el reset y el p
 
 ### 5.4 Mapa de direcciones
 
-Extraído del archivo `hw/Entrenador_Reflejos_Final2.xsa`. Cada periférico ocupa 4 KB.
-
 | Periférico | Dirección base | Dirección final |
 |---|---|---|
 | `axi_gpio_0` | `0x4120_0000` | `0x4120_0FFF` |
@@ -216,7 +214,7 @@ Extraído del archivo `hw/Entrenador_Reflejos_Final2.xsa`. Cada periférico ocup
 
 ## 6. Software en C
 
-El programa se ejecuta en el Cortex-A9 sin sistema operativo (BSP *standalone* de Xilinx). Son 972 líneas de C repartidas en 9 módulos.
+El programa se ejecuta en el Cortex-A9 sin sistema operativo (BSP *standalone* de Xilinx). el proyecto se escribe en C repartido en 9 módulos.
 
 ### 6.1 Módulos
 
@@ -318,11 +316,6 @@ Para el Do de 523 Hz, $N = 333{,}33 \times 10^{6} / (2 \times 523) \approx 318\,
 | `RESULTADO` | `RESULTADO: VICTORIA 10/10` |
 | `REGISTRO` | `REGISTRO:<id de partida>\|10\|REFLEJOS\|DIFICIL\|VICTORIA` |
 
-### 6.5 Compilación
-
-1. En Vitis, crear un *Platform Component* a partir de `hw/Entrenador_Reflejos_Final2.xsa` (sistema operativo *standalone*, procesador `ps7_cortexa9_0`).
-2. Crear un *Application Component* vacío sobre esa plataforma y agregar todos los archivos de `src/`.
-3. *Build* y luego *Run* con la Zybo Z7-10 conectada por USB.
 
 ---
 
@@ -350,14 +343,4 @@ En el video se muestra:
 
 ---
 
-## 9. Estructura del repositorio
-
-```
-├── README.md
-├── video/                          # Video del proyecto final
-├── Diapositivas/                   # Presentación de la exposición
-├── src/                            # Código en C (Vitis)
-├── hw/
-│   └── Entrenador_Reflejos_Final2.xsa   # Plataforma exportada de Vivado (incluye el bitstream)
-└── imagenes maquete digital 2/     # Fotos de la consola, plano en AutoCAD y Block Design
-```
+## 9. Conclusiones del proyecto
