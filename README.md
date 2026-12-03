@@ -1,6 +1,6 @@
 # DRIVE IT: entrenador de reflejos para conductores
 
-Entrenador de tiempo de reacción y coordinación para conductores, implementado en una FPGA **Digilent Zybo Z7-10** (SoC Zynq-7010) con un procesador ARM Cortex-A9, periféricos AXI en la lógica programable y una consola física en MDF.
+El proyecto se basa en un entrenador de tiempo de reacción y coordinación para conductores, implementado en una FPGA **Digilent Zybo Z7-10** (SoC Zynq-7010) con un procesador ARM Cortex-A9, periféricos AXI en la lógica programable y una consola física en MDF.
 
 - **Asignatura:** Electrónica Digital II, Universidad Nacional de Colombia
 - **Semestre:** 2026-2
