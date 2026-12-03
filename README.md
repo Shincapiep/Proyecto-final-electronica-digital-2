@@ -109,7 +109,7 @@ Diseñar e implementar en FPGA una plataforma digital orientada al entrenamiento
 
 ## 4. Consola física
 
-La consola se diseñó en AutoCAD, se cortó en láser en MDF de 3 mm y se ensambló con uniones tipo *finger joint*.
+La consola se diseñó en AutoCAD, se cortó en láser en MDF de 3 mm y se ensambló con las uniones implmentadas en el propio diseño.
 
 ![Diseño de la consola en AutoCAD](imagenes%20maquete%20digital%202/diseno_autocad.jpg)
 
