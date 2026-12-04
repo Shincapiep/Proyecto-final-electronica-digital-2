@@ -344,3 +344,14 @@ En el video se muestra:
 ---
 
 ## 9. Conclusiones del proyecto
+Se diseñó e implementó un entrenador de reflejos y coordinación para conductores sobre la plataforma Zybo Z7-10, integrando el procesador ARM Cortex-A9 con la lógica programable del Zynq-7010. Esto permitió combinar la ejecución de la lógica del juego en software con el control de periféricos mediante bloques de hardware AXI.
+
+Se construyó una consola física que integra botones arcade, indicadores LED, una pantalla LCD, un volante con encoder, una palanca de cambios con sensores infrarrojos, un servo y un buzzer. La integración de estos elementos permitió implementar dos modalidades de entrenamiento: Reflejos y Volante, cada una con cuatro niveles de dificultad y tiempos de respuesta definidos.
+
+El desarrollo modular en lenguaje C permitió separar la gestión del juego, la lectura de entradas, el control de los dispositivos y la comunicación. La utilización del Global Timer de 64 bits como referencia temporal permitió implementar los límites de tiempo de las rondas y coordinar las tareas periódicas del sistema.
+
+La integración de GPIO, I²C, UART y PWM permitió establecer la comunicación entre el procesador y los dispositivos físicos. En particular, la transmisión mediante UART hacia el módulo Bluetooth permitió enviar al celular información sobre el estado de la partida, las instrucciones y los resultados, ampliando las posibilidades de seguimiento del entrenamiento.
+
+Las pruebas del prototipo demostraron la integración funcional de los dos modos de juego, la selección de dificultades, la evaluación de las respuestas y la presentación de resultados mediante la LCD, el servo y el buzzer. De esta manera, se verificó el funcionamiento conjunto del hardware y el software en la tarjeta de desarrollo.
+
+Finalmente, el proyecto permitió aplicar conceptos de electrónica digital, arquitectura de computadores, diseño de sistemas embebidos y programación de bajo nivel en una plataforma física. Como trabajo futuro, se plantea ampliar el registro histórico de resultados, incorporar análisis comparativos del desempeño y desarrollar nuevas actividades de entrenamiento, teniendo en cuenta que el prototipo constituye una herramienta de práctica y no una certificación de aptitud para conducir.
