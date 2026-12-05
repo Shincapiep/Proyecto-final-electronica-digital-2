@@ -19,9 +19,9 @@ El proyecto se basa en un entrenador de tiempo de reacción y coordinación para
 |Carpeta en donde se encunetra el proyecto completo| [`Proyecto/`](Proyecto)· [enlace en Google Drive](https://drive.google.com/drive/folders/16RhHQlmQYjN9Frc8hpsH6SKLGlfaFTtx?usp=sharing) |
 | Video presentación | [`video/`](Exposición) · [enlace en Google Drive](https://drive.google.com/file/d/15Sjb56S4gr0xOc5yVJPnj7VwrovptPVy/view?usp=sharing) |
 | Video del funcionamiento | [`video/`](Funcionamiento) · [enlace en Google Drive](https://drive.google.com/file/d/1mnylj_NHcqdeOjtmS5hMnarnlD8hys6H/view?usp=sharing) |
-| Presentación | [`Diapositivas/DRIVE_IT_Entrenador_de_reflejos_para_conductores.pptx`](Diapositivas/DRIVE_IT_Entrenador_de_reflejos_para_conductores.pptx) |
+| Presentación | [`Diapositivas/`](Diapositivas) |
 | Código en C | [`src/`](src/) |
-| Plataforma de hardware (Vivado) | [`hw/Entrenador_Reflejos_Final2.xsa`](hw/Entrenador_Reflejos_Final2.xsa) |
+| Plataforma de hardware (Vivado) | [`hw/`](hw/) |
 | Fotos de la consola y diagramas | [`imagenes maqueta digital 2/`](imagenes%20maquete%20digital%202/) |
 
 ---
