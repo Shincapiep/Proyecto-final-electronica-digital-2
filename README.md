@@ -16,7 +16,7 @@ El proyecto se basa en un entrenador de tiempo de reacción y coordinación para
 
 | Elemento | Enlace |
 |---|---|
-|Carpeta en donde se encunetra el proyecto completo| [`Proyecto/`· [enlace en Google Drive] (https://drive.google.com/drive/folders/16RhHQlmQYjN9Frc8hpsH6SKLGlfaFTtx?usp=sharing) |
+|Carpeta en donde se encunetra el proyecto completo| [`Proyecto/`](Proyecto)· [enlace en Google Drive](https://drive.google.com/drive/folders/16RhHQlmQYjN9Frc8hpsH6SKLGlfaFTtx?usp=sharing) |
 | Video presentación | [`video/`](Exposición) · [enlace en Google Drive](https://drive.google.com/file/d/15Sjb56S4gr0xOc5yVJPnj7VwrovptPVy/view?usp=sharing) |
 | Video del funcionamiento | [`video/`](Funcionamiento) · [enlace en Google Drive](https://drive.google.com/file/d/1mnylj_NHcqdeOjtmS5hMnarnlD8hys6H/view?usp=sharing) |
 | Presentación | [`Diapositivas/DRIVE_IT_Entrenador_de_reflejos_para_conductores.pptx`](Diapositivas/DRIVE_IT_Entrenador_de_reflejos_para_conductores.pptx) |
