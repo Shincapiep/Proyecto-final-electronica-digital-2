@@ -42,6 +42,17 @@ El proyecto se basa en un entrenador de tiempo de reacción y coordinación para
 
 ## 1. Justificación
 
+En Bogotá, la seguridad vial constituye un problema relevante. Según el Portal Bogotá, durante 2024 fallecieron 573 personas y más de 22 000 resultaron lesionadas en siniestros viales. Además, la Alcaldía informó que, entre el 1 de enero y el 5 de abril de 2026, 162 personas fallecieron en las vías de la ciudad.
+
+El tiempo que tarda un conductor en responder a un estímulo influye en la distancia recorrida antes de comenzar a frenar. Por ejemplo, a una velocidad de 50 km/h, un vehículo recorre aproximadamente 13,9 metros en un segundo. La distancia total de detención depende también de factores como el estado de la vía, los neumáticos, los frenos y las condiciones del entorno.
+
+**DRIVE IT** se propone como un prototipo educativo e interactivo para practicar respuestas ante estímulos. El sistema presenta retos con tiempos límite y registra los aciertos obtenidos. En su versión actual, no muestra una medición individual del tiempo de reacción de cada respuesta ni certifica la aptitud de una persona para conducir.
+
+**Fuentes:**
+
+- [Portal Bogotá: llamado por la seguridad vial y cifras de 2024](https://bogota.gov.co/en/node/279257).
+- [Alcaldía de Bogotá: cifras de siniestralidad con corte al 5 de abril de 2026](https://bogota.gov.co/en/node/294547).
+
 En 2024, **573 personas** murieron en siniestros viales en Bogotá y más de 22 000 resultaron lesionadas. Entre enero y el 9 de abril de 2026 se registraron más de 160 muertes, 18 más que en el mismo periodo de 2025.
 
 El tiempo de reacción es una parte decisiva de la distancia de detención. A 50 km/h, con un tiempo de reacción de 1 s:
