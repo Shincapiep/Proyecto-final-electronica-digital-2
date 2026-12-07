@@ -53,17 +53,6 @@ El tiempo que tarda un conductor en responder a un estímulo influye en la dista
 - [Portal Bogotá: llamado por la seguridad vial y cifras de 2024](https://bogota.gov.co/en/node/279257).
 - [Alcaldía de Bogotá: cifras de siniestralidad con corte al 5 de abril de 2026](https://bogota.gov.co/en/node/294547).
 
-En 2024, **573 personas** murieron en siniestros viales en Bogotá y más de 22 000 resultaron lesionadas. Entre enero y el 9 de abril de 2026 se registraron más de 160 muertes, 18 más que en el mismo periodo de 2025.
-
-El tiempo de reacción es una parte decisiva de la distancia de detención. A 50 km/h, con un tiempo de reacción de 1 s:
-
-$$v = 50\ \text{km/h} = 13{,}9\ \text{m/s} \qquad d_{reacción} = v \cdot t_r = 13{,}9 \times 1 \approx 14\ \text{m}$$
-
-A esto se suman unos 11 m de frenado, para una distancia de detención total de unos **25 m**. Más de la mitad de esa distancia se recorre antes de pisar el freno. Si el conductor reacciona 0,25 s más rápido, se detiene $13{,}9 \times 0{,}25 \approx 3{,}5$ m antes, una distancia que puede evitar un choque o un atropello.
-
-**DRIVE IT** entrena y mide precisamente ese tiempo de reacción.
-
-*Fuentes: Secretaría Distrital de Movilidad de Bogotá (2025–2026); Las2orillas, con datos de la SDM; "Seguridad vial: la conducción defensiva" (tiempo de reacción de 1 s).*
 
 ---
 
@@ -71,7 +60,7 @@ A esto se suman unos 11 m de frenado, para una distancia de detención total de 
 
 ### Objetivo general
 
-Diseñar e implementar en FPGA una plataforma digital orientada al entrenamiento psicomotor y a la medición del tiempo de reacción, basada en una arquitectura de procesador establecida.
+Diseñar e implementar un prototipo interactivo de entrenamiento de reflejos y coordinación n la FPGA Zybo Z7, que genere retos con tiempos límite, evalúe las respuestas del usuario y presente el puntaje mediante indicadores físicos y una aplicación móvil.
 
 ### Objetivos específicos y resultados
 
@@ -116,7 +105,7 @@ Diseñar e implementar en FPGA una plataforma digital orientada al entrenamiento
 | 0 a 3 | "Inténtalo de nuevo" (Sol–Do–Mi) |
 
 - El **celular** recibe por Bluetooth el estado, el puntaje, las instrucciones y el registro de cada partida.
-- Desde cualquier estado, el botón del otro modo devuelve al menú principal.
+- - Después de confirmar un modo, el botón del modo contrario permite regresar al menú principal: el botón 6 desde Reflejos y el botón 5 desde Volante. Mientras se está eligiendo un modo en el menú inicial, los botones 5 y 6 permiten cambiar la preselección.
 
 ---
 
@@ -220,7 +209,7 @@ El `processing_system7_0` entrega el reloj `FCLK_CLK0` (50 MHz), el reset y el p
 | AXI IIC → PCF8574 → LCD | I²C | Dos hilos (SCL y SDA) a 100 kHz con un solo maestro; escrituras de un byte a la dirección `0x27` |
 | AXI UART Lite → Bluetooth | UART | Serie asíncrona a 9600 baudios, 8 bits, sin paridad y 1 bit de parada; solo transmite |
 | AXI Timer 0 → servo | PWM | Periodo de 20 ms (50 Hz); el ancho del pulso, de 1 a 2 ms, fija el ángulo de la aguja |
-| Botones, IR, encoder, LEDs y buzzer | GPIO | Niveles de 3,3 V leídos por sondeo cada ~1 ms, con filtro por software |
+| Botones, IR, encoder, LEDs y buzzer | GPIO | Entradas y salidas digitales de la lógica programable. Las entradas se consultan por sondeo y se filtran por software. |
 | PC ↔ Zybo | JTAG + USB-UART | JTAG carga el bitstream y el programa desde Vitis; la UART1 del PS (115 200 Bd) muestra el registro de eventos |
 
 ---
@@ -261,9 +250,9 @@ flowchart TD
     I --> A
 ```
 
-- **≈ 1 ms por vuelta:** cada entrada se revisa unas mil veces por segundo.
-- **Sin esperas largas:** el Bluetooth y el buzzer avanzan por pasos, y la LCD solo se escribe cuando algo cambia.
-- **Tiempo exacto:** todos los plazos se miden con el Global Timer de 64 bits.
+- **Sondeo de entradas:** el programa revisa los botones, los sensores infrarrojos y el encoder en el ciclo principal. Cuando no se reproduce una melodía, normalmente se incluye una pausa de 1 ms al final de la vuelta.
+- **Duración variable del ciclo:** el tiempo de cada vuelta no es fijo, porque también depende del procesamiento y de operaciones como la escritura en la LCD o los mensajes por consola.
+- **Base de tiempo:** los plazos se comparan utilizando el Global Timer del procesador. Su resolución teórica es distinta de la precisión real con la que se detectan y procesan los eventos.
 
 ### 6.3 Máquina de estados
 
@@ -303,7 +292,7 @@ $$f_{timer} = \frac{666{,}67\ \text{MHz}}{2} = 333{,}33\ \text{MHz} \quad\Righta
 
 **Encoder.** Las fases A y B se decodifican con una tabla de transiciones de 16 entradas, que suma +1 o −1 según el sentido de giro. Un paso del volante se reconoce después de 4 transiciones válidas, y una transición imposible (las dos fases cambiando a la vez) descarta el conteo.
 
-**Selección aleatoria.** El generador **xorshift32** se siembra con el valor del Global Timer en el momento en que el usuario confirma el nivel, por lo que cada partida es distinta. `elegir_distinto()` nunca repite el objetivo de la ronda anterior.
+**Selección seudoaleatoria.** El programa utiliza el generador `xorshift32` y combina su estado con una lectura del Global Timer cuando se confirma la dificultad. Esto permite variar las secuencias, aunque no garantiza que todas las partidas sean diferentes. La función `elegir_distinto()` evita repetir la opción anterior en los casos donde se utiliza: en Reflejos, en las acciones individuales de Volante y en la selección del sensor IR del modo Volante extremo. En este último nivel, la acción del encoder se selecciona por separado y puede repetirse.
 
 **Servo.** Los aciertos se convierten linealmente en el ancho del pulso:
 
@@ -317,7 +306,11 @@ $$N_{semiperiodo} = \frac{f_{timer}}{2 f_{nota}}$$
 
 Para el Do de 523 Hz, $N = 333{,}33 \times 10^{6} / (2 \times 523) \approx 318\,700$ cuentas. Mientras suena una melodía, el bucle principal no hace pausas, para no deformar el tono.
 
-**Bluetooth.** Cada 150 ms se arma una trama de 64 caracteres terminada en salto de línea, y se envía **un byte por vuelta** del bucle, para no bloquear el programa. Las tramas rotan entre:
+**Bluetooth.** El programa prepara tramas de 64 bytes: 63 caracteres ASCII, completados con espacios cuando es necesario, y un salto de línea. Entre el inicio de una trama y la siguiente se establece un intervalo mínimo de 150 ms; el intervalo efectivo puede ser mayor según el tiempo que tarde el programa en ejecutarse y en enviar la trama anterior.
+
+El envío utiliza el AXI UART Lite. Cuando hay espacio disponible en su FIFO, se escribe como máximo un byte por vuelta del ciclo principal. Las instrucciones se intercalan con los demás mensajes.
+
+La aplicación Android recibe estas tramas y puede guardar el historial localmente mediante TinyDB. La Zybo conserva en memoria la información del último resultado mientras permanece encendida; si el teléfono está desconectado durante varias partidas, no se garantiza recuperar todas ellas al reconectar.
 
 | Trama | Ejemplo |
 |---|---|
@@ -340,16 +333,16 @@ En el video se muestra:
 
 1. **Encendido:** la LCD muestra "BIENVENIDOS" y el celular empieza a recibir las tramas por Bluetooth.
 2. **Modo Reflejos:** se elige el nivel con doble pulsación, los LEDs se encienden al azar y la LCD cuenta los aciertos.
-3. **Fin de partida:** con un botón equivocado o el tiempo agotado, el servo marca el puntaje y suena la melodía.
+3. **Fin de partida:** cuando termina la partida, el servo indica el puntaje. El buzzer reproduce una melodía para puntajes de 0 a 3 o de 8 a 10 aciertos; para puntajes de 4 a 7 no reproduce melodía.
 4. **Modo Volante:** órdenes en la LCD para mover la palanca, girar el volante o tocar el claxon.
-5. **Celular:** tramas de puntaje, estado y registro de la partida en tiempo real.
+5. **Celular:** visualización del puntaje, estado, instrucciones y último registro recibido mediante Bluetooth.
 
 ---
 
 ## 8. Ventajas del diseño
 
 - **Co-diseño hardware/software:** la FPGA genera I²C, UART y PWM en hardware, mientras el ARM ejecuta la lógica del juego.
-- **Tiempo real:** bucle de ≈ 1 ms y Global Timer de 64 bits con resolución de 3 ns.
+- **Control temporal:** el programa utiliza el Global Timer de 64 bits para comprobar los tiempos límite y coordinar las acciones del sistema. La duración de cada vuelta del ciclo principal puede variar según las operaciones realizadas.
 - **Código modular:** 9 módulos, con todos los parámetros en `config.h`.
 - **Robustez:** filtro antirrebote por tiempo, doble confirmación en los menús y tolerancia a fallas de la LCD o el servo (si no responden, el juego continúa e informa por la consola).
 - **Escalabilidad:** gracias a la arquitectura modular, cada mejora es un bloque nuevo en Vivado y un módulo nuevo en C.
